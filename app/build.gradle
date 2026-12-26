@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+
+def signProps = new Properties()
+def signFile = rootProject.file('signature.properties')
+if (signFile.exists()) signFile.withInputStream { signProps.load(it) }
+
+// Numéro de version donné par GitHub (-PnumeroVersion=…). La version affichée est « 0.numéro ».
+def numero = (findProperty('numeroVersion') ?: '2') as int
+
+android {
+    buildFeatures { buildConfig true }
+    namespace 'ch.skycry.walkforme'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'ch.skycry.walkforme'
+        minSdk 26
+        targetSdk 35
+        versionCode numero
+        versionName "0.$numero"
+        buildConfigField 'String', 'COMMIT', "\"${findProperty('commit') ?: ''}\""
+        buildConfigField 'String', 'UPDATE_REPO', "\"${findProperty('depot') ?: 'SkyCryIndustries/walk-for-me'}\""
+        buildConfigField 'String', 'UPDATE_FILE', "\"${findProperty('fichierMaj') ?: 'Walk-for-Me-Android.apk'}\""
+    }
+    signingConfigs {
+        perso {
+            if (signFile.exists()) {
+                storeFile rootProject.file(signProps.fichier)
+                storePassword signProps.motdepasse
+                keyAlias signProps.alias
+                keyPassword signProps.motdepasse
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signFile.exists()) signingConfig signingConfigs.perso
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies { testImplementation 'junit:junit:4.13.2' }

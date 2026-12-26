@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Walk for Me</title>
+<script>
+function applyTheme() {
+  let t = 'auto';
+  try { t = JSON.parse(localStorage.getItem('theme')) || 'auto'; } catch {}
+  const dark = t === 'sombre' || t === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  return dark;
+}
+applyTheme();
+</script>
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="map" aria-label="Carte"></div>
+
+<form id="search" role="search">
+  <input id="q" type="search" placeholder="Chercher un lieu ou une adresse" aria-label="Chercher un lieu ou une adresse" autocomplete="off" enterkeyhint="search">
+  <ul id="results" hidden></ul>
+</form>
+
+<div id="bottom">
+  <button id="locate" class="round" type="button" aria-label="Centrer sur ma position">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+  </button>
+  <main id="sheet">
+    <p id="alert" role="alert" hidden></p>
+
+    <section id="setup" hidden>
+      <h1>Avant de partir</h1>
+      <p class="soft">Android demande ces réglages une seule fois.</p>
+      <ol id="steps"></ol>
+    </section>
+
+    <section id="live" hidden>
+      <div class="sign" id="liveSign"><strong id="liveTitle"></strong><span id="liveInfo"></span></div>
+      <div class="track" id="track"><i></i></div>
+      <div class="row">
+        <button id="pause" class="btn quiet" type="button">Pause</button>
+        <button id="stop" class="btn quiet" type="button">Arrêter</button>
+      </div>
+    </section>
+
+    <section id="editor" hidden>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-mode="point" type="button">Un point</button>
+        <button role="tab" data-mode="route" type="button">Un trajet</button>
+      </div>
+      <p id="hint" class="soft"></p>
+      <div id="plan" hidden>
+        <div class="sign"><strong id="planTime"></strong><span id="planDist"></span></div>
+      </div>
+      <div id="routeTools" hidden>
+        <label class="switch"><span>Suivre les rues et chemins</span><input id="follow" type="checkbox" role="switch" checked><b></b></label>
+      </div>
+    </section>
+
+    <label id="speedBox" class="speedRow" hidden><span>Vitesse</span><output id="speedOut"></output>
+      <input id="speed" class="range" type="range" min="1" max="12" step="0.5" value="5" aria-label="Vitesse en km/h"></label>
+
+    <div class="row" id="editorActions" hidden>
+      <button id="undo" class="btn quiet" type="button">Annuler</button>
+      <button id="go" class="btn main" type="button"></button>
+    </div>
+  </main>
+</div>
+<div id="settings" hidden>
+  <h1>Paramètres</h1>
+
+  <section>
+    <h2>Mises à jour</h2>
+    <p id="version" class="soft"></p>
+    <p id="updText" role="status" hidden></p>
+    <button id="updBtn" class="btn" type="button"></button>
+  </section>
+
+  <section>
+    <h2>Déplacements</h2>
+    <label class="switch"><span>Arriver et repartir en voiture</span><input id="car" type="checkbox" role="switch"><b></b></label>
+    <p class="soft">Tu rejoins le lieu choisi par la route, depuis ta vraie position, à la vitesse d’une voiture. En arrêtant, tu reviens de la même façon.</p>
+    <label class="speedRow"><span>Vitesse de marche</span><output id="defSpeedOut"></output>
+      <input id="defSpeed" class="range" type="range" min="1" max="12" step="0.5" aria-label="Vitesse par défaut en km/h"></label>
+    <label class="switch"><span>Suivre les rues et chemins</span><input id="defFollow" type="checkbox" role="switch"><b></b></label>
+    <label class="switch"><span>La carte suit mes déplacements</span><input id="keep" type="checkbox" role="switch"><b></b></label>
+  </section>
+
+  <section>
+    <h2>Adresse internet</h2>
+    <p class="soft">Elle montre de quel pays tu te connectes, même avec une position fictive. Seul un VPN peut la changer.</p>
+    <p id="ipText" role="status" hidden></p>
+    <div class="row">
+      <button id="ipBtn" class="btn quiet" type="button">Vérifier</button>
+      <button id="vpnBtn" class="btn quiet" type="button">Réglages VPN</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Apparence</h2>
+    <div class="tabs" id="themes">
+      <button type="button" data-theme-choice="auto">Auto</button>
+      <button type="button" data-theme-choice="clair">Clair</button>
+      <button type="button" data-theme-choice="sombre">Sombre</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Réglages Android</h2>
+    <ul id="checks"></ul>
+  </section>
+
+  <section>
+    <h2>Vie privée</h2>
+    <p class="soft">Tes positions et trajets restent sur ton téléphone. La carte, la recherche et le calcul des chemins passent par des services OpenStreetMap, qui reçoivent les lieux consultés. Les mises à jour viennent de GitHub, et la vérification de ton adresse internet interroge Cloudflare.</p>
+  </section>
+</div>
+
+<div id="banner" role="status" hidden>
+  <p id="bannerText"></p>
+  <div class="row"><button id="later" class="btn quiet" type="button">Plus tard</button><button id="updNow" class="btn main" type="button">Mettre à jour</button></div>
+</div>
+
+<nav id="nav">
+  <button type="button" data-tab="carte"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.500M15 6.500V20"/></svg>Carte</button>
+  <button type="button" data-tab="parametres"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg>Paramètres</button>
+</nav>
+
+<dialog id="ask" aria-labelledby="askTitle">
+  <h1 id="askTitle"></h1>
+  <p id="askText"></p>
+  <div class="row"><button id="askNo" class="btn quiet" type="button">Annuler</button><button id="askYes" class="btn main" type="button"></button></div>
+</dialog>
+<dialog id="updDialog" aria-labelledby="updTitle">
+  <h1 id="updTitle"></h1>
+  <p id="updMsg"></p>
+  <div class="track" id="updTrack"><i></i></div>
+  <p id="updNote" class="soft"></p>
+  <div class="row"><button id="updClose" class="btn quiet" type="button"></button><button id="updRetry" class="btn main" type="button">Réessayer</button></div>
+</dialog>
+<script src="leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
