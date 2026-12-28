@@ -265,6 +265,10 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> { if (MockService.running != null) MockService.running.setSpeed(kmh); });
         }
 
+        @JavascriptInterface public void skip() {
+            runOnUiThread(() -> { if (MockService.running != null) MockService.running.skip(); });
+        }
+
         @JavascriptInterface public void stop() {
             runOnUiThread(() -> { if (MockService.running != null) MockService.running.finish(null); });
         }

@@ -41,6 +41,7 @@ applyTheme();
     <section id="live" hidden>
       <div class="sign" id="liveSign"><strong id="liveTitle"></strong><span id="liveInfo"></span></div>
       <div class="track" id="track"><i></i></div>
+      <button id="skip" class="btn main" type="button">Trajet instantané</button>
       <div class="row">
         <button id="pause" class="btn quiet" type="button">Pause</button>
         <button id="stop" class="btn quiet" type="button">Arrêter</button>
@@ -83,7 +84,7 @@ applyTheme();
   <section>
     <h2>Déplacements</h2>
     <label class="switch"><span>Arriver et repartir en voiture</span><input id="car" type="checkbox" role="switch"><b></b></label>
-    <p class="soft">Tu rejoins le lieu choisi par la route, depuis ta vraie position, à la vitesse d’une voiture. En arrêtant, tu reviens de la même façon.</p>
+    <p class="soft">Tu rejoins le lieu choisi par la route, depuis ta vraie position, à la vitesse d’une voiture. En arrêtant, tu reviens de la même façon. « Trajet instantané » te fait arriver tout de suite, à l’aller comme au retour.</p>
     <label class="speedRow"><span>Vitesse de marche</span><output id="defSpeedOut"></output>
       <input id="defSpeed" class="range" type="range" min="1" max="12" step="0.5" aria-label="Vitesse par défaut en km/h"></label>
     <label class="switch"><span>Suivre les rues et chemins</span><input id="defFollow" type="checkbox" role="switch"><b></b></label>

@@ -185,6 +185,34 @@ public final class MockService extends Service {
     }
 
     void setPaused(boolean p) { paused = p; save(true); refreshNotification(); changed(); }
+    /** Nombre d'étapes qui servent à rejoindre le lieu choisi (le reste est la marche demandée). */
+    private int approach() {
+        JSONArray legs = plan == null ? null : plan.optJSONArray("legs");
+        if (legs == null) return 0;
+        int lastCar = -1; // plans enregistrés avant la version 0.5 : déduit de la dernière étape en voiture
+        for (int i = 0; i < legs.length(); i++) if (legs.optJSONObject(i).has("speeds")) lastCar = i;
+        return plan.optInt("approach", lastCar + 1);
+    }
+
+    private boolean canSkip() { return walking && (back || leg < approach()); }
+
+    /** Trajet instantané : saute la route et arrive tout de suite, à l'aller comme au retour. */
+    void skip() {
+        if (!canSkip()) return;
+        if (back) { finish(null); return; }
+        paused = false;
+        if (!load(plan.toString(), approach(), 0)) {
+            // Rien à marcher ensuite : on se pose au bout de la dernière étape.
+            load(plan.toString(), plan.optJSONArray("legs").length() - 1, Double.MAX_VALUE);
+            walking = false;
+            arrived = true;
+        }
+        lastTick = SystemClock.elapsedRealtime();
+        ticks = 0;
+        handler.removeCallbacks(tick);
+        tick.run();
+    }
+
     void setSpeed(double v) { kmh = v; save(true); changed(); }
 
     void finish(String error) {
@@ -278,7 +306,7 @@ public final class MockService extends Service {
     void describe(JSONObject o) throws JSONException {
         o.put("mode", walking ? "walk" : HOLD).put("lat", lat).put("lng", lng).put("kmh", kmh)
                 .put("paused", paused && walking).put("arrived", arrived);
-        o.put("back", back && walking).put("leg", legSeq);
+        o.put("back", back && walking).put("leg", legSeq).put("skip", canSkip());
         if (home != null) o.put("home", new JSONArray().put(home[0]).put(home[1]));
         if (walker != null) o.put("done", walker.done()).put("total", walker.total()).put("car", walker.car())
                 .put("eta", walker.remaining(kmh / 3.6));

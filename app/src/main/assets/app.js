@@ -112,7 +112,10 @@ function render() {
     $('liveInfo').textContent = walk ? dist(st.total - st.done) + ', ' + minutes(st.eta) : '';
     $('track').hidden = $('pause').hidden = !walk;
     $('track').firstElementChild.style.width = (st.total ? st.done / st.total * 100 : 0) + '%';
-    $('stop').textContent = busy ? 'Recherche…' : st.back ? 'Couper maintenant' : 'Arrêter';
+    $('stop').textContent = busy ? 'Recherche…' : 'Arrêter';
+    $('stop').hidden = !!st.back;
+    $('skip').hidden = !st.skip;
+    $('skip').disabled = busy;
     $('stop').disabled = busy;
     $('pause').textContent = st.paused ? 'Reprendre' : 'Pause';
   }
@@ -230,6 +233,7 @@ $('go').onclick = () => {
 };
 $('pause').onclick = () => Natif.pause(!st.paused);
 $('stop').onclick = leave;
+$('skip').onclick = () => Natif.skip();
 $('speed').oninput = () => { speedHeld = true; render(); };
 $('speed').onchange = () => { speedHeld = false; if (walking()) Natif.speed(kmh()); };
 $('locate').onclick = () => { centered = follow = true; if (st?.active) center([st.lat, st.lng]); else Natif.locate(); };
@@ -323,8 +327,9 @@ async function connect(walk, point) {
   } finally { busy = false; render(); }
   if (!legs || was !== st.active) return;
   follow = true;
+  const approach = legs.length; // ces étapes peuvent être sautées avec « Trajet instantané »
   if (walk) legs.push({ pts: walk });
-  if (legs.length) Natif.go(JSON.stringify({ legs, home: home || undefined }), kmh());
+  if (legs.length) Natif.go(JSON.stringify({ legs, approach, home: home || undefined }), kmh());
   else if (home) Natif.holdFrom(to[0], to[1], home[0], home[1]);
   else Natif.hold(to[0], to[1]);
   points = []; drawPoints(); render();
@@ -339,7 +344,7 @@ async function leave() {
   let legs;
   try { legs = await travel([st.lat, st.lng], st.home, true); } finally { busy = false; render(); }
   if (!legs || !st.active) { if (held) Natif.pause(false); return; }
-  if (legs.length) { follow = true; Natif.go(JSON.stringify({ legs, home: st.home, back: true }), kmh()); } else Natif.stop();
+  if (legs.length) { follow = true; Natif.go(JSON.stringify({ legs, approach: legs.length, home: st.home, back: true }), kmh()); } else Natif.stop();
 }
 
 // ---------- Paramètres ----------
